@@ -66,8 +66,10 @@ const iv=setInterval(()=>{{if(v.vrmState&&v.vrmState!=='loading'){{clearInterval
     ims = []
     for L, t in items:
         # 页面内渲染后直接导出画布 dataURL，确保拿到的一定是 VRM 就绪后的帧
+        # 跳帧截图前：停掉 rAF 循环（虚拟时间下它的 dt 可达 0.1s，会把弹簧骨甩飞），
+        # 弹簧骨 reset 后以 1/60 步长空转 1 秒预热，让头发/衣服在新姿势下稳定再截图
         p = page(f"""const v=GolfViewer.mount(document.getElementById('h'),{json.dumps(key)},{{polish:false}});v.playing=false;
-const go=()=>{{v.setCam({json.dumps(cam)});v.setT({t});v.setT({t});document.getElementById('o').textContent='IMG:'+v.vrmState+'|'+v.r.domElement.toDataURL('image/jpeg',0.85);}};
+const go=()=>{{v.dead=true;v.setCam({json.dumps(cam)});if(v.vrm&&v.vrm.springBoneManager)v.vrm.springBoneManager.reset();v.setT({t});if(v.vrm)for(let i=0;i<60;i++)v.vrm.update(1/60);v.render();document.getElementById('o').textContent='IMG:'+v.vrmState+'|'+v.r.domElement.toDataURL('image/jpeg',0.85);}};
 const iv=setInterval(()=>{{if(v.vrmState&&v.vrmState!=='loading'){{clearInterval(iv);go();}}}},100);""")
         dataurl = None
         for attempt in range(6):
