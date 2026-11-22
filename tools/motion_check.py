@@ -67,14 +67,14 @@ const iv=setInterval(()=>{{if(v.vrmState&&v.vrmState!=='loading'){{clearInterval
     for L, t in items:
         # 页面内渲染后直接导出画布 dataURL，确保拿到的一定是 VRM 就绪后的帧
         p = page(f"""const v=GolfViewer.mount(document.getElementById('h'),{json.dumps(key)},{{polish:false}});v.playing=false;
-const go=()=>{{v.setCam({json.dumps(cam)});v.setT({t});v.setT({t});document.getElementById('o').textContent='IMG:'+v.r.domElement.toDataURL('image/jpeg',0.85);}};
+const go=()=>{{v.setCam({json.dumps(cam)});v.setT({t});v.setT({t});document.getElementById('o').textContent='IMG:'+v.vrmState+'|'+v.r.domElement.toDataURL('image/jpeg',0.85);}};
 const iv=setInterval(()=>{{if(v.vrmState&&v.vrmState!=='loading'){{clearInterval(iv);go();}}}},100);""")
         dataurl = None
-        for attempt in range(3):
+        for attempt in range(6):
             o = subprocess.run([CH, *GL, "--virtual-time-budget=30000", "--dump-dom", f"file://{p}"], capture_output=True, text=True).stdout
-            m = re.search(r'<pre id="o">IMG:(data:image/jpeg;base64,[^<]+)</pre>', o, re.S)
-            if m: dataurl = m.group(1); break
-        if not dataurl: sys.exit(f"渲染失败：{key} {L}")
+            m = re.search(r'<pre id="o">IMG:(\w+)\|(data:image/jpeg;base64,[^<]+)</pre>', o, re.S)
+            if m and (m.group(1) == "ready" or info["vrm"] != "ready"): dataurl = m.group(2); break
+        if not dataurl: sys.exit(f"渲染失败（VRM 反复未就绪）：{key} {L}")
         import base64, io
         im = Image.open(io.BytesIO(base64.b64decode(dataurl.split(",", 1)[1]))).convert("RGB")
         im = im.resize((350, int(350 * im.height / im.width)))
