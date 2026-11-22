@@ -7,7 +7,7 @@
   const BODY = { upper: 0.31, fore: 0.38, thigh: 0.44, shin: 0.44, torso: 0.55, hipW: 0.20, shW: 0.39, ankleY: 0.07 };
   // VRM 皮肤：与 golf3d.js 同目录的 vrm.js（three-vrm 打包）+ models/coach.vrm
   const BASE = (() => { try { return (document.currentScript && document.currentScript.src || "").replace(/[^/]*(\?.*)?$/, ""); } catch (e) { return ""; } })();
-  const VRM_CONF = { js: "vrm.js", model: "models/coach.vrm", timeout: 8000, scale: 0.95, dy: 0.02, dz: 0.20 };
+  const VRM_CONF = { js: "vrm.js", model: "models/coach.vrm", timeout: 8000, scale: 0.95, dy: -0.02, dz: 0.27, stanceK: 0.84, armK: { l: 1.12, r: 1.28 } };
 
   /* ---------- 数学辅助 ---------- */
   function ik2(a, target, l1, l2, pole) {
@@ -278,13 +278,23 @@
       this.footL.position.set(this.ankL.x, 0.035, this.ankL.z + 0.05); this.footR.position.set(s.ankRt.x, 0.035 + 0.05 * s.ep, s.ankRt.z + 0.05); this.footL.rotation.y = -0.35; this.footR.rotation.y = 0.12; this.footR.rotation.x = 0.85 * s.ep;
       // 手与球杆
       this.hL.position.copy(s.aL.end); this.hR.position.copy(s.aR.end);
-      const gripEnd = s.hand.clone().sub(s.d.clone().multiplyScalar(0.09)); this.setLimb(this.shaft, gripEnd, s.hand.clone().add(s.d.clone().multiplyScalar(s.Lc)));
-      this.setLimb(this.grip, gripEnd, s.hand.clone().add(s.d.clone().multiplyScalar(0.14)));
+      if (this.vrmSkin) this._vrmPose(s);
+      // VRM 皮肤：杆柄锚点始终跟 VRM 左腕走（够不到 solve 手位的帧也不再手杆分离）；
+      // 杆头位置始终由 solve 给出（head），击球过球不变。
+      const head = s.hand.clone().add(s.d.clone().multiplyScalar(s.Lc));
+      let grip = s.hand, gd = s.d;
+      if (this.vrmSkin && this._vrmR && this._vrmR.lHa) {
+        const wl = this._vrmR.lHa.b.getWorldPosition(new T.Vector3());
+        grip = wl; gd = head.clone().sub(wl).normalize();
+      }
+      this._gripTop = grip.clone(); this._gripDir = gd.clone();
+      const gripEnd = grip.clone().sub(gd.clone().multiplyScalar(0.09)); this.setLimb(this.shaft, gripEnd, head);
+      this.setLimb(this.grip, gripEnd, grip.clone().add(gd.clone().multiplyScalar(0.14)));
       // 杆头：基底 y 轴沿杆身（向上），x 轴为杆面法线（保持在平面内）
       const phi = this.m.club.phi * D2R, mv = V(0, Math.sin(phi), -Math.cos(phi)), al = s.al, nf = mv.clone().multiplyScalar(-Math.sin(al)).add(V(1, 0, 0).multiplyScalar(Math.cos(al)));
-      const yl = s.d.clone().negate(), xl = nf.clone().normalize(), zl = new T.Vector3().crossVectors(xl, yl).normalize(); xl.crossVectors(yl, zl).normalize();
-      const head = s.hand.clone().add(s.d.clone().multiplyScalar(s.Lc)); this.chead.position.copy(head.clone().add(yl.clone().multiplyScalar(0.015))); this.chead.setRotationFromMatrix(new T.Matrix4().makeBasis(zl, yl, xl.clone().negate()));
-      this.lastHead = head; if (this.polish) this.polishUpdate(s); if (this.vrmSkin) this._vrmPose(s);
+      const yl = gd.clone().negate(), xl = nf.clone().normalize(), zl = new T.Vector3().crossVectors(xl, yl).normalize(); xl.crossVectors(yl, zl).normalize();
+      this.chead.position.copy(head.clone().add(yl.clone().multiplyScalar(0.015))); this.chead.setRotationFromMatrix(new T.Matrix4().makeBasis(zl, yl, xl.clone().negate()));
+      this.lastHead = head; if (this.polish) this.polishUpdate(s);
     }
     // 球：击球前静止；击球后飞出/滚动
     updateBall(t) {
@@ -460,6 +470,12 @@
     const root = vrm.scene, hb = vrm.humanoid, R = {};
     for (const k of VRM_NEED) if (!hb.getBoneNode(VRM_BONES[k])) throw new Error("缺少骨骼 " + VRM_BONES[k]);
     root.scale.setScalar(VRM_CONF.scale); // 动漫角色手臂短，整体缩小让手脚比例对上 solve 骨架
+    // 手臂仍短：皮肤侧均匀拉长手臂骨（右手在杆柄下方、离右肩更远，右臂拉长更多；手骨反向缩放，手型不变）
+    for (const side of ["left", "right"]) {
+      const armK = (VRM_CONF.armK && VRM_CONF.armK[side[0]]) || 1;
+      const ua = hb.getBoneNode(side + "UpperArm"), la = hb.getBoneNode(side + "LowerArm"), ha = hb.getBoneNode(side + "Hand");
+      if (ua && la && ha && armK !== 1) { ua.scale.multiplyScalar(armK); la.scale.multiplyScalar(armK); ha.scale.multiplyScalar(1 / (armK * armK)); }
+    }
     vrm.humanoid.autoUpdateHumanBones = false; // 直接驱动原始骨骼；否则 vrm.update 每帧会把姿势重置回 rest
     this.scene.add(root);
     root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
@@ -527,20 +543,24 @@
     };
     const setQ = (k, worldQ) => { const r = R[k]; if (!r) return; r.b.quaternion.copy(wqGet(r.b.parent).clone().invert().multiply(worldQ)); wq.set(r.b, worldQ); };
     const aim = (k, targetDir) => { const r = R[k]; if (!r || !r.dir) return; setQ(k, new T.Quaternion().setFromUnitVectors(r.dir, targetDir.clone().normalize()).multiply(r.wq)); };
-    // —— 骨盆：位置（向球靠近 dz，让短手臂够到杆）+ 转髋
+    // —— 骨盆：位置（向球靠近 dz，让短手臂够到杆）+ 转髋；另带一部分前倾（高尔夫的屈髋），
+    //    否则 髋→脊柱 第一节恒竖直、整体几何前倾达不到 solve 的 tilt
     const hp = V(s.P.x, s.P.y - VRM_CONF.dy, s.P.z + VRM_CONF.dz);
     R.hips.b.position.copy(R.hips.b.parent.worldToLocal(hp));
-    setQ("hips", s.qHip.clone().multiply(R.hips.wq));
-    // —— 脊柱：前倾与转体按 腰→胸→上胸 分段承担
     const qLean = new T.Quaternion().setFromAxisAngle(V(0, 0, 1), f.sb * D2R).multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), f.tilt * D2R));
     const I = new T.Quaternion();
-    setQ("spine", I.clone().slerp(qLean, 0.45).multiply(R.spine.wq));
-    setQ("chest", I.clone().slerp(s.qChest, 0.7).multiply(R.chest.wq));
+    setQ("hips", s.qHip.clone().multiply(I.clone().slerp(qLean, 0.65)).multiply(R.hips.wq));
+    // —— 脊柱：前倾与转体按 腰→胸→上胸 分段承担（系数按实测几何前倾≈solve 的 tilt 调定）
+    setQ("spine", I.clone().slerp(qLean, 0.95).multiply(R.spine.wq));
+    setQ("chest", I.clone().slerp(s.qChest, 0.95).multiply(R.chest.wq));
     if (R.upperChest) setQ("upperChest", s.qChest.clone().multiply(R.upperChest.wq));
     root.updateMatrixWorld(true); // 读肩/髋/颈的世界位置
-    // —— 手臂：VRM 骨长做双骨 IK，肘极向与 solve 一致（向下略向外）
+    // —— 手臂：VRM 骨长做双骨 IK，肘极向与 solve 一致（向下略向外）。
+    //    左腕够到握点附近时，右手目标改为跟左腕走（两手在杆柄上并拢），不再追 solve 的 handR。
+    let gripRef = null;
     for (const side of ["l", "r"]) {
-      const ua = R[side + "Ua"], la = R[side + "La"], hand = side === "l" ? s.hand : s.handR;
+      const ua = R[side + "Ua"], la = R[side + "La"];
+      const hand = side === "l" ? s.hand : (gripRef || s.handR);
       const S = ua.b.getWorldPosition(new T.Vector3());
       const pol = V(0, -1, 0).add(s.cx.clone().multiplyScalar(side === "l" ? 0.55 : -0.55)).add(s.cz.clone().multiplyScalar(-0.2));
       const r = ik2(S, hand, ua.len, la.len, pol);
@@ -548,12 +568,14 @@
       // 手掌：手指方向对齐杆身，掌心沿目标线相对（左手背朝目标）
       const d = s.d, palmHint = V(side === "l" ? -1 : 1, 0, 0);
       setQ(side + "Ha", this._vrmFrame(d, palmHint).multiply(R[side + "Ha"].frameInv));
+      if (side === "l") gripRef = r.end.clone().add(d.clone().multiplyScalar(0.09));
     }
-    // —— 腿：踝目标贴地（右脚跟随挥抬起），膝向前略向外
-    const footY = R.lFt.wp.y, dz = VRM_CONF.dz;
+    // —— 腿：踝目标贴地（右脚跟随挥抬起），膝向前略向外；stanceK 为皮肤侧站宽补偿（模型肩宽窄于 solve 骨架）
+    const footY = R.lFt.wp.y, dz = VRM_CONF.dz, sk = VRM_CONF.stanceK || 1;
     for (const side of ["l", "r"]) {
       const ul = R[side + "Ul"], ll = R[side + "Ll"];
-      const ank = side === "l" ? V(this.ankL.x, footY, this.ankL.z + dz) : V(s.ankRt.x, footY + (s.ankRt.y - 0.035), s.ankRt.z + dz);
+      const a0 = side === "l" ? this.ankL : s.ankRt, ay = side === "l" ? footY : footY + (s.ankRt.y - 0.035);
+      const ank = V(s.P.x + (a0.x - s.P.x) * sk, ay, a0.z + dz);
       const H = ul.b.getWorldPosition(new T.Vector3());
       const r = ik2(H, ank, ul.len, ll.len, V(side === "l" ? 0.25 : -0.25, 0, 1));
       aim(side + "Ul", r.mid.clone().sub(H)); aim(side + "Ll", ank.clone().sub(r.mid));

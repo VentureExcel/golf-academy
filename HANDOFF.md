@@ -32,7 +32,7 @@ git add -A && git commit -m "..." && git push origin main
 - **手臂长度含手掌**：`BODY.upper=0.31, fore=0.38`（握杆点在手掌中心，不是手腕）。曾因为臂太短够不着球而一路用错误办法凑。
 - 精修版（外观、辅助线、数据面板）只开在 `swing-basic`：`GolfViewer.mount(el, key, {polish:true})`；其它课程还是基础版。
 - 播放：1 倍速 = 真实时间。
-- **VRM 皮肤**：`docs/vrm.js`（@pixiv/three-vrm 3.4.5 + three r158 GLTFLoader + meshopt 解码器，esbuild 打包，复用全局 THREE）+ `docs/models/coach.vrm`（gavin 原创，1.45MB，压缩管线见 `_local/vrmbuild/`）。加载失败或 8 秒超时自动回退程序人偶。重定向在 `golf3d.js` 的 `_vrmPose`：solve() 完全不动，每帧按关节位置 aim 驱动 VRM 骨骼；VRM 身体比人偶矮、手臂短，骨盆向球侧偏移 `VRM_CONF.dz` 让手够到杆；换模型需重调 `VRM_CONF`（scale/dy/dz）。`mount(el,key,{vrm:false})` 可关闭。
+- **VRM 皮肤**：`docs/vrm.js`（@pixiv/three-vrm 3.4.5 + three r158 GLTFLoader + meshopt 解码器，esbuild 打包，复用全局 THREE）+ `docs/models/coach.vrm`（gavin 原创，1.45MB，压缩管线见 `_local/vrmbuild/`）。加载失败或 8 秒超时自动回退程序人偶。重定向在 `golf3d.js` 的 `_vrmPose`：solve() 完全不动，每帧按关节位置 aim 驱动 VRM 骨骼；VRM 身体比人偶矮、手臂短，骨盆向球侧偏移 `VRM_CONF.dz`、手臂骨皮肤侧拉长 `armK`（左 1.12 右 1.28，手骨反向缩放）让手够到杆；骨盆带 65% 前倾（屈髋）使几何前倾≈solve 的 tilt；杆柄锚点始终跟 VRM 左腕走、杆头位置仍由 solve 决定（击球过球不变）。换模型需重调 `VRM_CONF`（scale/dy/dz/stanceK/armK）。`mount(el,key,{vrm:false})` 可关闭。皮肤姿态量化：`python3 tools/vrm_pose_check.py`（方法与数据见 `_local/KIMI_REPORT_vrm_pose.md`）。
 
 ### 校准工具（每次改完动作都跑）
 ```bash
