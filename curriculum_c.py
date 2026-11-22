@@ -56,7 +56,9 @@ LEVEL7 = dict(id="l7", name="第七阶段 · 进阶与高阶", desc="从‘能�
 
  L("short-game-adv", "短杆进阶：Lob、Flop 与落点控制", "把挖起杆练成武器",
  """<ul><li><b>距离矩阵</b>：用 SW/GW/PW 在 30、40、50、60 码，用钟表 7:30、9:00、10:30 的摆幅，记录距离，写成表格。</li><li><b>Pitch</b>：球落点占 70%，滚动占 30%。</li><li><b>Lob / Flop</b>：开放杆面、站姿更开放，需要空间与风险管理，不是新手必学。</li>
-<li><b>落点原则</b>：每次在草地上选<b>一个落点</b>而不是洞。</li><li><b>Up & Down</b>：把球切（高抛）上果岭后<b>一推进洞</b>，是低杆数球手的核心指标。</li></ul>""",
+<li><b>落点原则</b>：每次在草地上选<b>一个落点</b>而不是洞。</li><li><b>Up & Down</b>：把球切（高抛）上果岭后<b>一推进洞</b>，是低杆数球手的核心指标。</li></ul>
+<details class="src"><summary><b>数据来源与可信度（点开看）</b></summary>
+<p><b>只有教练共识的：</b>“Pitch 落点占 70%、滚动占 30%”是经验口诀，没找到量化出处。<a href="https://www.trackman.com/blog/the-chip-shot-code" target="_blank" rel="noopener noreferrer">TrackMan 约 6000 次切杆实测</a>只能从侧面印证方向：54–60° 杆在中速果岭上滚动不超过飞行距离，杆面角越小滚得越多——“杆面角越大、滚动越少”的趋势有实测支持，但 70/30 这个具体比例没有。</p></details>""",
  "高尔夫 挖起杆 距离控制 pitch lob", None, 8),
 
  L("wind-low-shots", "风中击球与低飞球", "把球‘钻’进风里",
