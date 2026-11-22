@@ -5,6 +5,9 @@
 (function () {
   const T = THREE, V = (x, y, z) => new T.Vector3(x, y, z), D2R = Math.PI / 180;
   const BODY = { upper: 0.31, fore: 0.38, thigh: 0.44, shin: 0.44, torso: 0.55, hipW: 0.20, shW: 0.39, ankleY: 0.07 };
+  // VRM 皮肤：与 golf3d.js 同目录的 vrm.js（three-vrm 打包）+ models/coach.vrm
+  const BASE = (() => { try { return (document.currentScript && document.currentScript.src || "").replace(/[^/]*(\?.*)?$/, ""); } catch (e) { return ""; } })();
+  const VRM_CONF = { js: "vrm.js", model: "models/coach.vrm", timeout: 8000, scale: 0.95, dy: 0.02, dz: 0.20 };
 
   /* ---------- 数学辅助 ---------- */
   function ik2(a, target, l1, l2, pole) {
@@ -129,6 +132,7 @@
   class Viewer {
     constructor(el, motionKey, opts) {
       this.polish = !!(opts && opts.polish); this.overlays = true;
+      this.vrmEnabled = !opts || opts.vrm !== false;
       this.el = el; this.key = motionKey; this.m = MOTIONS[motionKey]; this.t = 0; this.playing = true; this.speed = 0.5; this.cam = "face";
       this.drag = null; this.yaw = 0; this.pitch = 0; this.hold = 0;
       this.build();
@@ -153,6 +157,7 @@
       const sun = new T.DirectionalLight(0xffffff, 0.9); sun.position.set(-2.5, 5, 3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
       Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 14 }); this.scene.add(sun);
       this.buildScene(); this.buildBody(); if (this.polish) this.upgrade(); this.bind(); this.setCam("face"); this.updateChips(); this.setT(0);
+      if (this.vrmEnabled) this.loadVRM();
       this.last = performance.now(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
     }
     buildScene() {
@@ -279,7 +284,7 @@
       const phi = this.m.club.phi * D2R, mv = V(0, Math.sin(phi), -Math.cos(phi)), al = s.al, nf = mv.clone().multiplyScalar(-Math.sin(al)).add(V(1, 0, 0).multiplyScalar(Math.cos(al)));
       const yl = s.d.clone().negate(), xl = nf.clone().normalize(), zl = new T.Vector3().crossVectors(xl, yl).normalize(); xl.crossVectors(yl, zl).normalize();
       const head = s.hand.clone().add(s.d.clone().multiplyScalar(s.Lc)); this.chead.position.copy(head.clone().add(yl.clone().multiplyScalar(0.015))); this.chead.setRotationFromMatrix(new T.Matrix4().makeBasis(zl, yl, xl.clone().negate()));
-      this.lastHead = head; if (this.polish) this.polishUpdate(s);
+      this.lastHead = head; if (this.polish) this.polishUpdate(s); if (this.vrmSkin) this._vrmPose(s);
     }
     // 球：击球前静止；击球后飞出/滚动
     updateBall(t) {
@@ -334,6 +339,11 @@
     loop(now) {
       if (this.dead || !document.body.contains(this.el)) return; const dt = Math.min((now - this.last) / 1000, 0.1); this.last = now;
       if (this.playing) { if (this.t >= 1) { this.hold += dt; if (this.hold > 1.2) { this.hold = 0; this.t = 0; } } else this.t = Math.min(1, this.t + dt * this.speed / this.m.dur); this.setT(this.t); }
+      if (this.vrm) {
+        this.vrm.update(dt); // 头发/衣服弹簧骨
+        const em = this.vrm.expressionManager; // 自动眨眼
+        if (em) { const c = (now / 1000) % 3.7, w = c < 0.14 ? Math.sin(c / 0.14 * Math.PI) : 0; if (Math.abs(w - (this._blinkW || 0)) > 0.01) { em.setValue("blink", w); this._blinkW = w; em.update(); } }
+      }
       requestAnimationFrame(this.loop);
     }
   }
@@ -411,6 +421,155 @@
     // 数据面板（重心为示意值：由骨盆相对站位的平移估算）
     const wl = f.wt != null ? Math.round(f.wt * 100) : Math.max(5, Math.min(97, Math.round((0.5 + 2 * f.sh) * 100))), dir = v => (v >= 0 ? "背离目标" : "朝向目标");
     this.hud.innerHTML = `<b>肩转</b> ${Math.abs(Math.round(f.shT))}° <small>${dir(f.shT)}</small>　<b>髋转</b> ${Math.abs(Math.round(f.hipT))}° <small>${dir(f.hipT)}</small>　<b>前倾</b> ${Math.round(f.tilt)}°<br><b>重心</b> 后脚 ${100 - wl}% ｜ 前脚 ${wl}% <span class="g3d-wb"><i style="width:${wl}%"></i></span>${this.m.tempoNote ? `<br><b>时间</b> ${(s.t * this.m.dur).toFixed(2)} 秒 <small>${this.m.tempoNote}</small>` : ""}`;
+  };
+
+  /* ---------- VRM 皮肤：加载、重定向、回退 ----------
+     原则：solve() 不动；VRM 只替换外观。加载失败/超时/骨骼缺失 → 保留程序人偶。 */
+  Viewer.prototype.loadVRM = function () {
+    const self = this; self.vrmState = "loading"; let settled = false;
+    const fail = why => { if (!settled) { settled = true; self.vrmState = "failed"; self.vrmWhy = String(why || ""); } };
+    const timer = setTimeout(() => fail("timeout"), VRM_CONF.timeout);
+    const start = () => {
+      try {
+        const loader = new window.GolfVRM.GLTFLoader();
+        loader.setMeshoptDecoder(window.GolfVRM.MeshoptDecoder);
+        loader.register(p => new window.GolfVRM.VRMLoaderPlugin(p));
+        loader.load(BASE + VRM_CONF.model, g => {
+          if (settled) return; clearTimeout(timer);
+          try { self._vrmSetup(g.userData.vrm); settled = true; self.vrmState = "ready"; self.setT(self.t); }
+          catch (e) { fail(e && e.message); }
+        }, undefined, e => { clearTimeout(timer); fail(e && (e.message || e.type)); });
+      } catch (e) { clearTimeout(timer); fail(e && e.message); }
+    };
+    if (window.GolfVRM) start();
+    else {
+      const sc = document.createElement("script"); sc.src = BASE + VRM_CONF.js;
+      sc.onload = start; sc.onerror = () => { clearTimeout(timer); fail("vrm.js 加载失败"); };
+      document.head.appendChild(sc);
+    }
+  };
+  // 人形骨骼名 → 内部键；aim 驱动时的“下一节骨骼”
+  const VRM_BONES = { hips: "hips", spine: "spine", chest: "chest", upperChest: "upperChest", neck: "neck", head: "head",
+    lSh: "leftShoulder", lUa: "leftUpperArm", lLa: "leftLowerArm", lHa: "leftHand",
+    rSh: "rightShoulder", rUa: "rightUpperArm", rLa: "rightLowerArm", rHa: "rightHand",
+    lUl: "leftUpperLeg", lLl: "leftLowerLeg", lFt: "leftFoot", lTo: "leftToes",
+    rUl: "rightUpperLeg", rLl: "rightLowerLeg", rFt: "rightFoot", rTo: "rightToes" };
+  const VRM_AIM_CHILD = { lUa: "lLa", lLa: "lHa", rUa: "rLa", rLa: "rHa", lUl: "lLl", lLl: "lFt", rUl: "rLl", rLl: "rFt", lFt: "lTo", rFt: "rTo", neck: "head" };
+  const VRM_NEED = ["hips", "spine", "chest", "neck", "head", "lUa", "lLa", "lHa", "rUa", "rLa", "rHa", "lUl", "lLl", "lFt", "rUl", "rLl", "rFt"];
+  Viewer.prototype._vrmSetup = function (vrm) {
+    const root = vrm.scene, hb = vrm.humanoid, R = {};
+    for (const k of VRM_NEED) if (!hb.getBoneNode(VRM_BONES[k])) throw new Error("缺少骨骼 " + VRM_BONES[k]);
+    root.scale.setScalar(VRM_CONF.scale); // 动漫角色手臂短，整体缩小让手脚比例对上 solve 骨架
+    vrm.humanoid.autoUpdateHumanBones = false; // 直接驱动原始骨骼；否则 vrm.update 每帧会把姿势重置回 rest
+    this.scene.add(root);
+    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    root.updateMatrixWorld(true);
+    const lq = new Map(); root.traverse(o => lq.set(o, o.quaternion.clone())); // 所有节点的 rest 局部朝向
+    for (const k of Object.keys(VRM_BONES)) {
+      const b = hb.getBoneNode(VRM_BONES[k]);
+      R[k] = b ? { b, wq: b.getWorldQuaternion(new T.Quaternion()), wp: b.getWorldPosition(new T.Vector3()) } : null;
+    }
+    for (const k of Object.keys(VRM_AIM_CHILD)) {
+      const c = R[VRM_AIM_CHILD[k]];
+      if (R[k] && c) { R[k].dir = c.wp.clone().sub(R[k].wp).normalize(); R[k].len = c.wp.distanceTo(R[k].wp); }
+    }
+    // 手掌 rest 坐标架：x=手指方向，y=掌心外法线；运行时对齐到杆身方向与掌心朝向
+    for (const side of ["l", "r"]) {
+      const ha = R[side + "Ha"], pre = side === "l" ? "left" : "right";
+      const mid = hb.getBoneNode(pre + "MiddleProximal"), th = hb.getBoneNode(pre + "ThumbProximal");
+      const f = mid.getWorldPosition(new T.Vector3()).sub(ha.wp).normalize();
+      const td = th.getWorldPosition(new T.Vector3()).sub(ha.wp).normalize();
+      const palm = new T.Vector3().crossVectors(f, th).normalize();
+      ha.palmRest = palm;
+      ha.frameInv = this._vrmFrame(f, palm).invert().multiply(ha.wq); // Qt·F_rest⁻¹·restW 里的后两项
+    }
+    // 手指：握拳姿势（局部旋转，一次设定）——绕“指向×掌心”轴卷曲
+    const CURL = [1.0, 1.15, 0.7], CURL_THUMB = [0.3, 0.45, 0.25];
+    for (const side of ["left", "right"]) {
+      const palm = R[side === "left" ? "lHa" : "rHa"].palmRest;
+      for (const fn of ["Thumb", "Index", "Middle", "Ring", "Little"]) {
+        const chain = [fn + "Proximal", fn + "Intermediate", fn + "Distal"].map(sfx => hb.getBoneNode(side + sfx)).filter(Boolean);
+        const wps = chain.map(b => b.getWorldPosition(new T.Vector3()));
+        for (let i = 0; i < chain.length; i++) {
+          const dir = (i + 1 < chain.length ? wps[i + 1].clone().sub(wps[i]) : wps[i].clone().sub(wps[i - 1])).normalize();
+          const axisW = new T.Vector3().crossVectors(dir, palm);
+          if (axisW.lengthSq() < 1e-6) continue;
+          axisW.normalize().applyQuaternion(chain[i].getWorldQuaternion(new T.Quaternion()).invert());
+          const ang = (fn === "Thumb" ? CURL_THUMB : CURL)[i];
+          chain[i].quaternion.copy(lq.get(chain[i]).clone().multiply(new T.Quaternion().setFromAxisAngle(axisW, ang)));
+        }
+      }
+    }
+    // 隐藏程序人偶（球杆保留）
+    const hide = o => { if (o) o.visible = false; };
+    Object.values(this.P).forEach(hide); [this.torso, this.pelvis, this.head, this.cap, this.visor, this.footL, this.footR, this.hL, this.hR].forEach(hide);
+    if (this.polish) [this.chest, this.abd, this.hem, this.collar, this.capL, this.capR, this.hair, this.sockL, this.sockR, this.shoeL, this.shoeR].forEach(hide), (this.pony || []).forEach(hide), (this.footBand || []).forEach(hide);
+    // 署名（VRM 就绪才显示）
+    const cr = document.createElement("div"); cr.className = "g3d-credit"; cr.textContent = "人物模型：gavin 原创（VRoid Studio 制作）";
+    this.cv.style.position = "relative"; this.cv.appendChild(cr);
+    this.vrm = vrm; this._vrmR = R; this._vrmLQ = lq; this._vrmWQ = new Map(); this.vrmSkin = true;
+  };
+  // 由“指向 + 掌心参考”构造正交坐标架四元数
+  Viewer.prototype._vrmFrame = function (dir, palmHint) {
+    const x = dir.clone().normalize();
+    let y = palmHint.clone().sub(x.clone().multiplyScalar(palmHint.dot(x)));
+    if (y.lengthSq() < 1e-4) y = V(0, -1, 0).sub(x.clone().multiplyScalar(-x.y));
+    y.normalize(); const z = new T.Vector3().crossVectors(x, y);
+    return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z));
+  };
+  Viewer.prototype._vrmPose = function (s) {
+    const R = this._vrmR, root = this.vrm.scene, wq = this._vrmWQ, lq = this._vrmLQ, f = s.f;
+    wq.clear();
+    const wqGet = b => { // 世界朝向解析：已设定的用设定值，未设定的沿用 rest 局部朝向
+      if (wq.has(b)) return wq.get(b);
+      if (!b || b === root) return new T.Quaternion();
+      const q = wqGet(b.parent).clone().multiply(lq.get(b) || new T.Quaternion()); wq.set(b, q); return q;
+    };
+    const setQ = (k, worldQ) => { const r = R[k]; if (!r) return; r.b.quaternion.copy(wqGet(r.b.parent).clone().invert().multiply(worldQ)); wq.set(r.b, worldQ); };
+    const aim = (k, targetDir) => { const r = R[k]; if (!r || !r.dir) return; setQ(k, new T.Quaternion().setFromUnitVectors(r.dir, targetDir.clone().normalize()).multiply(r.wq)); };
+    // —— 骨盆：位置（向球靠近 dz，让短手臂够到杆）+ 转髋
+    const hp = V(s.P.x, s.P.y - VRM_CONF.dy, s.P.z + VRM_CONF.dz);
+    R.hips.b.position.copy(R.hips.b.parent.worldToLocal(hp));
+    setQ("hips", s.qHip.clone().multiply(R.hips.wq));
+    // —— 脊柱：前倾与转体按 腰→胸→上胸 分段承担
+    const qLean = new T.Quaternion().setFromAxisAngle(V(0, 0, 1), f.sb * D2R).multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), f.tilt * D2R));
+    const I = new T.Quaternion();
+    setQ("spine", I.clone().slerp(qLean, 0.45).multiply(R.spine.wq));
+    setQ("chest", I.clone().slerp(s.qChest, 0.7).multiply(R.chest.wq));
+    if (R.upperChest) setQ("upperChest", s.qChest.clone().multiply(R.upperChest.wq));
+    root.updateMatrixWorld(true); // 读肩/髋/颈的世界位置
+    // —— 手臂：VRM 骨长做双骨 IK，肘极向与 solve 一致（向下略向外）
+    for (const side of ["l", "r"]) {
+      const ua = R[side + "Ua"], la = R[side + "La"], hand = side === "l" ? s.hand : s.handR;
+      const S = ua.b.getWorldPosition(new T.Vector3());
+      const pol = V(0, -1, 0).add(s.cx.clone().multiplyScalar(side === "l" ? 0.55 : -0.55)).add(s.cz.clone().multiplyScalar(-0.2));
+      const r = ik2(S, hand, ua.len, la.len, pol);
+      aim(side + "Ua", r.mid.clone().sub(S)); aim(side + "La", hand.clone().sub(r.mid));
+      // 手掌：手指方向对齐杆身，掌心沿目标线相对（左手背朝目标）
+      const d = s.d, palmHint = V(side === "l" ? -1 : 1, 0, 0);
+      setQ(side + "Ha", this._vrmFrame(d, palmHint).multiply(R[side + "Ha"].frameInv));
+    }
+    // —— 腿：踝目标贴地（右脚跟随挥抬起），膝向前略向外
+    const footY = R.lFt.wp.y, dz = VRM_CONF.dz;
+    for (const side of ["l", "r"]) {
+      const ul = R[side + "Ul"], ll = R[side + "Ll"];
+      const ank = side === "l" ? V(this.ankL.x, footY, this.ankL.z + dz) : V(s.ankRt.x, footY + (s.ankRt.y - 0.035), s.ankRt.z + dz);
+      const H = ul.b.getWorldPosition(new T.Vector3());
+      const r = ik2(H, ank, ul.len, ll.len, V(side === "l" ? 0.25 : -0.25, 0, 1));
+      aim(side + "Ul", r.mid.clone().sub(H)); aim(side + "Ll", ank.clone().sub(r.mid));
+      // 脚：踝指向脚尖目标（左脚外八、右脚随挥踮脚）
+      const yaw = side === "l" ? -0.35 : 0.12, toe = V(ank.x + Math.sin(yaw) * 0.19, 0.02, ank.z + Math.cos(yaw) * 0.19);
+      aim(side + "Ft", toe.sub(ank));
+    }
+    // —— 颈与头：颈指向头位置，头朝向沿用 solve 的看球逻辑 + 击球前低头看球
+    const neckP = R.neck.b.getWorldPosition(new T.Vector3());
+    const hc = s.N.clone().add(s.spineUp.clone().multiplyScalar(0.21)).add(V(0, 0, 0.03));
+    aim("neck", hc.clone().sub(neckP));
+    const sm01 = x => { x = Math.min(Math.max(x, 0), 1); return x * x * (3 - 2 * x); };
+    const fu = s.t > this.m.impactT ? sm01((s.t - this.m.impactT - 0.03) / (0.97 - this.m.impactT - 0.03)) : 0;
+    const bpd = Math.atan2(hc.y - this.ballPos.y, Math.max(Math.hypot(this.ballPos.x - hc.x, this.ballPos.z - hc.z), 0.15)) * 0.45 * (1 - fu);
+    const hq = (this._hq || new T.Quaternion()).clone().multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), bpd));
+    setQ("head", hq.multiply(R.head.wq));
   };
 
   window.GolfViewer = { mount(el, key, opts) { return new Viewer(el, key, opts); }, MOTIONS, _Viewer: Viewer };
