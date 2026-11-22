@@ -155,10 +155,13 @@ LEVEL2 = dict(id="l2", name="第二阶段 · 击球基础", desc="挥杆、铁�
 
  L("chipping", "切杆 Chipping", "球在果岭边：让球低飞上果岭后滚向洞",
  """<p>切杆的核心是：<b>选择落点</b>。让球落在果岭边的一个点上，然后<b>让它滚向洞</b>。</p>
-<ul><li><b>站姿</b>：双脚并拢（略窄），<b>身体稍开放</b>（朝目标转一点），球放在右脚内侧。</li><li><b>重心</b>：约 60–70% 在左脚，击球时不要改变。</li><li><b>杆</b>：手比球先到；动作像“放大的推杆”，手腕不翻，用肩膀摆动。</li><li><b>选杆</b>：<b>落点近、滚动多</b>→ 7/8/9 号铁（<b>Bump & run</b>）；要飞过障碍 → 挖起杆。</li></ul>""" +
+<ul><li><b>站姿</b>：双脚并拢（略窄），<b>身体稍开放</b>（朝目标转一点），球放在右脚内侧。</li><li><b>重心</b>：约 60–70% 在左脚，击球时不要改变。</li><li><b>杆</b>：手比球先到；动作像“放大的推杆”，手腕不翻，用肩膀摆动；<b>节奏 2:1</b>——后摆约 2/3 秒，前摆约 1/3 秒，共约 1 秒。</li><li><b>选杆</b>：<b>落点近、滚动多</b>→ 7/8/9 号铁（<b>Bump & run</b>）；要飞过障碍 → 挖起杆。</li></ul>""" +
  T("<b>落点–滚动比例</b>因杆而异，别死记硬背。在练习果岭上，用同一落点分别用 8 铁、PW、SW 各打 5 球，记下每支杆球的滚动距离，建立自己的‘杆–滚动表’。") +
  W("手腕翻转想把球‘挑’起来→薄击或重击；重心后倾；看球飞而没看落点。") +
- D("<b>10 球目标游戏</b>：用 3 支杆各打 10 球到同一个洞，记录进入 1 米圈的次数。"),
+ D("<b>10 球目标游戏</b>：用 3 支杆各打 10 球到同一个洞，记录进入 1 米圈的次数。") +
+ """<details class="src"><summary><b>数据来源与可信度（点开看）</b></summary>
+<p><b>有出处的：</b></p><ul><li>节奏约 2:1、后摆约 2/3 秒 + 前摆约 1/3 秒（共约 1 秒）：<a href="https://www.trackman.com/blog/the-chip-shot-code" target="_blank" rel="noopener noreferrer">TrackMan 博客《The Chip Shot Code》</a>（作者用 TrackMan 4 实测约 6000 次切杆）；John Novosel《Tour Tempo 2》提出 60 码内短杆都是 2:1（职业球员实测 16/8 帧到 22/11 帧，即后摆 0.53–0.73 秒、前摆 0.27–0.37 秒），我只读到<a href="https://theleftrough.com/golf-short-game-tempo/" target="_blank" rel="noopener noreferrer">二手转述</a>，没有读到原书。</li><li>杆头速度：切杆（保证球落地后能滚）的最大杆头速度约 30 mph（13.4 米/秒），双手摆到 7:00/7:30/8:00/8:30/9:00 分别约对应 10/15/20/25/30 mph，每快 5 mph 落点距离多约 3–6 码：同上当 TrackMan 实测。</li><li>球位靠后 → 击球角度约 -8°～-10°、杆身前倾约 18–20°；球放中间 → 约 -5°、前倾约 15°：同上当 TrackMan 实测。</li><li>重心偏前脚：60–70%（<a href="https://www.birdieball.com/blogs/news/h1-data-mce-fragment-1-b-data-mce-fragment-1-golf-chipping-tips-mastering-the-short-game-for-lower-scores-b-h1-p-data-mce-fragment-1-nbsp-p" target="_blank" rel="noopener noreferrer">BirdieBall</a>）、65:35（<a href="https://golftoday.co.uk/the-professional-touch-the-golf-chip-shot/" target="_blank" rel="noopener noreferrer">Golf Today</a>）、70%（<a href="https://mygolfspy.com/news-opinion/instruction/chipping-and-pitching-basics-a-simple-guide-for-beginners/" target="_blank" rel="noopener noreferrer">MyGolfSpy</a>）、约 80%（<a href="https://us.humankinetics.com/blogs/excerpt/chip-shots" target="_blank" rel="noopener noreferrer">Human Kinetics《Golf》教材节选</a>）——数字不一，但“偏前脚且全程不变”一致。</li></ul>
+<p><b>只有教练共识、我没找到量化文献的：</b>手腕固定不翻、用肩膀摆动、击球时手领先杆头（杆身前倾的具体度数只有上面 TrackMan 一组实测）、身体略打开、头基本不动。这些是教练通行说法。<b>本站演示：</b>后摆 0.66 秒 : 前摆 0.33 秒 = 2.00:1（量出来的），击球杆头离球 0 mm，重心 65% 前脚全程不变，头部水平移动不超过 4 厘米、高度不变。演示的杆头速度约 2.6 米/秒（约 6 mph），低于 TrackMan 实测的 10–30 mph，只是示意动作形态，不是实测数据。</p></details>""",
  "高尔夫 切杆 chip 教学", None, 9),
 
  L("pitching", "高抛球 Pitching：30–80 码", "距离控制：用挥杆的大小，而不是用力",
