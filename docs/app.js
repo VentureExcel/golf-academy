@@ -5,7 +5,18 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const LESSONS = LEVELS.flatMap(l => l.lessons);
 const fail = t => { $("#app").innerHTML = `<div class="card narrow"><h1>暂时连接不上</h1><p>${t}</p><p class="muted">可以换 Wi-Fi/移动网络再试，或稍后刷新。</p></div>`; };
 if (typeof supabase === "undefined") { fail("页面脚本没有加载成功。"); throw new Error("supabase-js missing"); }
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Chrome 冻结标签页不会释放 navigator.locks 里的 supabase auth 锁，
+// 一旦某个标签页在持锁时被冻结，其它所有标签页的 initialize 会永久等待（页面 10 秒后误报“无法连接”）。
+// 这里给锁加 4 秒兜底：超时拿不到锁就照样执行，宁可冒并发刷新的小风险，也不能整页卡死。
+const sbLock = (name, t, fn) => {
+  if (typeof navigator === "undefined" || !navigator.locks) return fn();
+  let ran = false;
+  const run = () => { if (!ran) { ran = true; return fn(); } };
+  const req = navigator.locks.request(name, { mode: "exclusive" }, run).catch(() => {});
+  const fallback = new Promise(r => setTimeout(() => r(run()), 4000));
+  return Promise.race([req, fallback]);
+};
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { lock: sbLock } });
 let gotAuth = false;
 setTimeout(() => { if (!gotAuth) fail("无法连接到登录服务器（Supabase）。"); }, 10000);
 let user = null, done = new Set(), mode = "login";
