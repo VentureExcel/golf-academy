@@ -4,7 +4,7 @@
 
 ## 1. 一句话
 给零基础学员的高尔夫学习站（中文）：94 节课 + 语音讲解 + 常见问答 + 术语表 + 全站搜索 + 记分计算器 + 3D 动作演示。
-登录与进度走 Supabase（项目 ref `terdvoufgjxokhkkfeek`，网址 `https://terdvoufgjxokhkkfeek.supabase.co`）。**前端只用 `docs/config.js` 里公开的 anon key；绝对不要使用、读取或保存 `service_role` 密钥。** 学员由自己注册，没有管理员；要看学员名单只能在 Supabase 控制台。
+登录与进度走 Supabase（项目 ref `fomukpkrbmljoswyegzb`，网址 `https://fomukpkrbmljoswyegzb.supabase.co`）。**前端只用 `docs/config.js` 里公开的 anon key；绝对不要使用、读取或保存 `service_role` 密钥。** 学员由自己注册，没有管理员；要看学员名单只能在 Supabase 控制台。
 
 ## 2. 目录
 - `docs/` 网站（发布内容）：`index.html`、`app.js`（单页应用）、`golf3d.js`（3D 引擎）、`three.min.js`、`supabase.js`（自带，不依赖海外 CDN）、`data.js`（由构建生成）、`audio/*.m4a`、`style.css`、`config.js`
