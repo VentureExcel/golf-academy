@@ -284,7 +284,10 @@
       const head = s.hand.clone().add(s.d.clone().multiplyScalar(s.Lc));
       let grip = s.hand, gd = s.d;
       if (this.vrmSkin && this._vrmR && this._vrmR.lHa) {
-        const wl = this._vrmR.lHa.b.getWorldPosition(new T.Vector3());
+        // 杆柄穿过左手掌心（中指根部）而不是手腕，避免拳头“贴在杆旁边”
+        this.vrm.scene.updateMatrixWorld(true);
+        const pm = this.vrm.humanoid.getBoneNode("leftMiddleProximal");
+        const wl = (pm || this._vrmR.lHa.b).getWorldPosition(new T.Vector3());
         grip = wl; gd = head.clone().sub(wl).normalize();
       }
       this._gripTop = grip.clone(); this._gripDir = gd.clone();
@@ -495,7 +498,7 @@
       const mid = hb.getBoneNode(pre + "MiddleProximal"), th = hb.getBoneNode(pre + "ThumbProximal");
       const f = mid.getWorldPosition(new T.Vector3()).sub(ha.wp).normalize();
       const td = th.getWorldPosition(new T.Vector3()).sub(ha.wp).normalize();
-      const palm = new T.Vector3().crossVectors(f, th).normalize();
+      const palm = new T.Vector3().crossVectors(f, td).normalize();
       ha.palmRest = palm;
       ha.frameInv = this._vrmFrame(f, palm).invert().multiply(ha.wq); // Qt·F_rest⁻¹·restW 里的后两项
     }
@@ -574,7 +577,9 @@
     const footY = R.lFt.wp.y, dz = VRM_CONF.dz, sk = VRM_CONF.stanceK || 1;
     for (const side of ["l", "r"]) {
       const ul = R[side + "Ul"], ll = R[side + "Ll"];
-      const a0 = side === "l" ? this.ankL : s.ankRt, ay = side === "l" ? footY : footY + (s.ankRt.y - 0.035);
+      // 前脚：上杆到杆顶脚跟微抬、下杆后踩实；收杆时前脚外侧受力、膝撑直
+      const kb = Math.min(Math.max(f.hipT / 52, 0), 1), kdn = Math.min(Math.max(-f.hipT / 60, 0), 1.2);
+      const a0 = side === "l" ? this.ankL : s.ankRt, ay = side === "l" ? footY + 0.028 * kb * (1 - Math.min(kdn * 2, 1)) : footY + (s.ankRt.y - 0.035);
       const ank = V(s.P.x + (a0.x - s.P.x) * sk, ay, a0.z + dz);
       const H = ul.b.getWorldPosition(new T.Vector3());
       // 膝盖方向随髋转动：上杆时前腿(左)膝向内收向右腿、后腿(右)膝保持外撑；下杆后前腿膝向目标方向顶出并撑直
@@ -583,7 +588,8 @@
       const r = ik2(H, ank, ul.len, ll.len, V(kx, 0, 1));
       aim(side + "Ul", r.mid.clone().sub(H)); aim(side + "Ll", ank.clone().sub(r.mid));
       // 脚：踝指向脚尖目标（左脚外八、右脚随挥踮脚）
-      const yaw = side === "l" ? -0.35 : 0.12, toe = V(ank.x + Math.sin(yaw) * 0.19, 0.02, ank.z + Math.cos(yaw) * 0.19);
+      // 脚尖朝向随髋转：前脚下杆后向目标方向打开，后脚收杆时脚尖转向目标并踮起
+      const yaw = side === "l" ? -0.35 - 0.55 * kdn : 0.12 - 0.15 * kb - 0.7 * kdn, toe = V(ank.x + Math.sin(yaw) * 0.19, 0.02, ank.z + Math.cos(yaw) * 0.19);
       aim(side + "Ft", toe.sub(ank));
     }
     // —— 颈与头：颈指向头位置，头朝向沿用 solve 的看球逻辑 + 击球前低头看球
