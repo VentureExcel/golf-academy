@@ -42,16 +42,16 @@
       name: "完整挥杆（7 号铁）· P1–P10", club: { len: 0.85, phi: 62, kind: "iron" }, tilt0: 38, dur: 1.6, topT: 0.4875, impactT: 0.65, ballLift: 0.035, tempoNote: "上杆 0.78 秒 : 下杆 0.26 秒 ≈ 3 : 1",
       keys: [
         { t: 0.0000, L: "P1 准备", sh: 0, hipT: 0, shT: 0, tilt: 38, sb: 3, wt: 0.5, hl: 0, hu: 0, hf: 0, a: 3, w: 0 },
-        { t: 0.1750, L: "P2 上杆杆身平行", sh: -0.01, hipT: 16, shT: 36, tilt: 38, sb: 3, wt: 0.45, hl: 0, hu: 0.16, hf: 0.08, a: 90, w: 0 },
-        { t: 0.3250, L: "P3 上杆手臂平行", sh: -0.03, hipT: 30, shT: 68, tilt: 38, sb: 3.5, wt: 0.37, hl: -0.04, hu: 0.44, hf: 0.06, a: 150, w: 0 },
-        { t: 0.4875, L: "P4 杆顶", sh: -0.04, hipT: 45, shT: 95, tilt: 38, sb: 4, wt: 0.3, hl: -0.12, hu: 0.86, hf: -0.09, a: 266, w: 0 },
-        { t: 0.5625, L: "P5 下杆手臂平行", sh: 0.01, hipT: 18, shT: 70, tilt: 38, sb: 7, wt: 0.5, hl: -0.06, hu: 0.46, hf: 0.1, a: 175, w: 0 },
-        { t: 0.6125, L: "P6 下杆杆身平行", sh: 0.06, hipT: -20, shT: 30, tilt: 38, sb: 12, wt: 0.66, hl: -0.02, hu: 0.24, hf: 0.11, a: 91, w: 0 },
-        { t: 0.6500, L: "P7 击球", sh: 0.08, hipT: -33, shT: -8, tilt: 38, sb: 15, wt: 0.78, hl: 0, hu: 0, hf: 0, a: 8, w: 0 },
-        { t: 0.6937, L: "P8 送杆杆身平行", sh: 0.11, hipT: -45, shT: -40, tilt: 37, sb: 13, wt: 0.86, hl: 0, hu: 0.24, hf: 0.09, a: -90, w: 0 },
-        { t: 0.7500, L: "P9 送杆手臂平行", sh: 0.15, hipT: -58, shT: -78, tilt: 33, sb: 8, wt: 0.92, hl: 0.05, hu: 0.42, hf: 0.01, a: -150, w: 0 },
-        { t: 0.9125, L: "P10 收杆", sh: 0.2, hipT: -72, shT: -108, tilt: 22, sb: 0, wt: 0.97, hl: 0, hu: 0.8, hf: -0.09, a: -232, w: 0 },
-        { t: 1.0000, L: "P10 收杆", sh: 0.2, hipT: -72, shT: -108, tilt: 22, sb: 0, wt: 0.97, hl: 0, hu: 0.8, hf: -0.09, a: -232, w: 0 },
+        { t: 0.1750, L: "P2 上杆杆身平行", sh: -0.015, hipT: 19, shT: 36, tilt: 38, sb: 3, wt: 0.45, hl: 0, hu: 0.16, hf: 0.08, a: 90, w: 0 },
+        { t: 0.3250, L: "P3 上杆手臂平行", sh: -0.035, hipT: 36, shT: 68, tilt: 38, sb: 3.5, wt: 0.37, hl: -0.04, hu: 0.44, hf: 0.06, a: 150, w: 0 },
+        { t: 0.4875, L: "P4 杆顶", sh: -0.045, hipT: 52, shT: 95, tilt: 38, sb: 4, wt: 0.3, hl: -0.12, hu: 0.86, hf: -0.09, a: 266, w: 0 },
+        { t: 0.5625, L: "P5 下杆手臂平行", sh: 0.02, hipT: 20, shT: 70, tilt: 38, sb: 7, wt: 0.5, hl: -0.06, hu: 0.46, hf: 0.1, a: 175, w: 0 },
+        { t: 0.6125, L: "P6 下杆杆身平行", sh: 0.075, hipT: -24, shT: 30, tilt: 38, sb: 12, wt: 0.66, hl: -0.02, hu: 0.24, hf: 0.11, a: 91, w: 0 },
+        { t: 0.6500, L: "P7 击球", sh: 0.10, hipT: -40, shT: -8, tilt: 38, sb: 15, wt: 0.78, hl: 0, hu: 0, hf: 0, a: 8, w: 0 },
+        { t: 0.6937, L: "P8 送杆杆身平行", sh: 0.13, hipT: -55, shT: -40, tilt: 37, sb: 13, wt: 0.86, hl: 0, hu: 0.24, hf: 0.09, a: -90, w: 0 },
+        { t: 0.7500, L: "P9 送杆手臂平行", sh: 0.17, hipT: -72, shT: -78, tilt: 33, sb: 8, wt: 0.92, hl: 0.05, hu: 0.42, hf: 0.01, a: -150, w: 0 },
+        { t: 0.9125, L: "P10 收杆", sh: 0.22, hipT: -88, shT: -108, tilt: 22, sb: 0, wt: 0.97, hl: 0, hu: 0.8, hf: -0.09, a: -232, w: 0 },
+        { t: 1.0000, L: "P10 收杆", sh: 0.22, hipT: -88, shT: -108, tilt: 22, sb: 0, wt: 0.97, hl: 0, hu: 0.8, hf: -0.09, a: -232, w: 0 },
       ],
       notes: {
         "P1 准备": "髋部前倾、背平直、膝微弯；双手自然下垂；重心 50:50；球在站位中间偏前。",
@@ -156,7 +156,7 @@
       this.scene.add(new T.HemisphereLight(0xffffff, 0x6aa86f, 0.85));
       const sun = new T.DirectionalLight(0xffffff, 0.9); sun.position.set(-2.5, 5, 3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
       Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 14 }); this.scene.add(sun);
-      this.buildScene(); this.buildBody(); if (this.polish) this.upgrade(); this.bind(); this.setCam("face"); this.updateChips(); this.setT(0);
+      this.buildScene(); this.buildBody(); if (this.polish) this.upgrade(); this.bind(); this.setCam("face"); if (this.polish) this.yaw = -0.42; this.updateChips(); this.setT(0);
       if (this.vrmEnabled) this.loadVRM();
       this.last = performance.now(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
     }
@@ -577,7 +577,10 @@
       const a0 = side === "l" ? this.ankL : s.ankRt, ay = side === "l" ? footY : footY + (s.ankRt.y - 0.035);
       const ank = V(s.P.x + (a0.x - s.P.x) * sk, ay, a0.z + dz);
       const H = ul.b.getWorldPosition(new T.Vector3());
-      const r = ik2(H, ank, ul.len, ll.len, V(side === "l" ? 0.25 : -0.25, 0, 1));
+      // 膝盖方向随髋转动：上杆时前腿(左)膝向内收向右腿、后腿(右)膝保持外撑；下杆后前腿膝向目标方向顶出并撑直
+      const kt = Math.min(Math.max(f.hipT / 52, 0), 1), kd = Math.min(Math.max(-f.hipT / 60, 0), 1.2);
+      const kx = side === "l" ? 0.25 - 0.55 * kt + 0.35 * kd : -0.25 + 0.10 * kt - 0.05 * kd;
+      const r = ik2(H, ank, ul.len, ll.len, V(kx, 0, 1));
       aim(side + "Ul", r.mid.clone().sub(H)); aim(side + "Ll", ank.clone().sub(r.mid));
       // 脚：踝指向脚尖目标（左脚外八、右脚随挥踮脚）
       const yaw = side === "l" ? -0.35 : 0.12, toe = V(ank.x + Math.sin(yaw) * 0.19, 0.02, ank.z + Math.cos(yaw) * 0.19);
